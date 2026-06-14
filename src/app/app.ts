@@ -8,12 +8,12 @@ import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet,
-    Navbar,
-    Body,
-    Footer,
-    FormsModule],
-  templateUrl: './app.html',
+  imports: [RouterOutlet, Navbar, Footer, Body, FormsModule],
+  template: `
+    <app-navbar></app-navbar>
+    <router-outlet></router-outlet>
+    <app-footer></app-footer>
+  `,
   styleUrl: './app.css'
 })
 export class App {

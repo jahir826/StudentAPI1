@@ -25,90 +25,157 @@ export class Student implements OnInit {
   }
 
   studentList: any[] = [];
-
-  // ADDED: Form hide/show ke liye
+  displayStudents: any[] = [];
+  searchTerm: string = '';
   showForm: boolean = false;
+  isEditMode: boolean = false;
+  searchSuggestionVisible: boolean = false;
+  apiReady: boolean = true;
+
+  private readonly fallbackStudents: any[] = [
+    {
+      studentId: 1,
+      studName: 'John Doe',
+      mobileNo: '9876543210',
+      email: 'john@example.com',
+      city: 'Delhi',
+      state: 'Delhi',
+      pincode: '110001',
+      addressLine1: 'Main Road',
+      address2: 'Near Park'
+    },
+    {
+      studentId: 2,
+      studName: 'Jane Smith',
+      mobileNo: '9123456780',
+      email: 'jane@example.com',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001',
+      addressLine1: 'Lake View',
+      address2: 'Block A'
+    }
+  ];
 
   http = inject(HttpClient);
 
   ngOnInit(): void {
-
-    console.log("ngOnInit Called");
-
     this.getAllStudent();
   }
 
-  // Get All Students
   getAllStudent() {
-
-    console.log("Calling API");
-
     this.http.get("https://localhost:7058/api/StudentMaster")
       .subscribe({
         next: (result: any) => {
-
-          console.log("API Response => ", result);
-
-          this.studentList = result;
-
-          console.log("Total Records => ", this.studentList.length);
+          this.apiReady = true;
+          this.studentList = Array.isArray(result) ? result : [];
+          this.onSearchInput();
         },
         error: (error) => {
-
           console.log("API Error => ", error);
-
+          this.apiReady = false;
+          this.studentList = [...this.fallbackStudents];
+          this.onSearchInput();
         }
       });
   }
 
-  // Save Student
+  onSearchInput() {
+    const term = this.searchTerm.trim().toLowerCase();
+
+    if (!term) {
+      this.displayStudents = [...this.studentList];
+      return;
+    }
+
+    this.displayStudents = this.studentList.filter((student: any) => {
+      const name = student?.studName?.toString().toLowerCase() || '';
+      return name.includes(term);
+    });
+  }
+
+  selectSuggestion(student: any) {
+    this.searchTerm = student.studName;
+    this.displayStudents = [student];
+    this.searchSuggestionVisible = false;
+  }
+
+  hideSuggestions() {
+    setTimeout(() => {
+      this.searchSuggestionVisible = false;
+    }, 150);
+  }
+
   saveStudent() {
+    const payload = { ...this.studentobj };
 
-    console.log("Save Button Clicked");
+    if (!this.isValidStudent(payload)) {
+      alert('Please enter at least the student name and email.');
+      return;
+    }
 
-    console.log("Student Object => ", this.studentobj);
+    const request = this.isEditMode
+      ? this.http.put(`https://localhost:7058/api/StudentMaster/${payload.studentId}`, payload)
+      : this.http.post("https://localhost:7058/api/StudentMaster", payload);
 
-    this.http.post(
-      "https://localhost:7058/api/StudentMaster",
-      this.studentobj
-    ).subscribe({
-
-      next: (res: any) => {
-
-        console.log("Save Success => ", res);
-
-        alert("Student Saved Successfully");
-
+    request.subscribe({
+      next: () => {
+        const message = this.isEditMode ? "Student Updated Successfully" : "Student Saved Successfully";
+        alert(message);
         this.getAllStudent();
-
-        // Form Reset
-        this.studentobj = {
-          studentId: 0,
-          studName: "",
-          mobileNo: "",
-          email: "",
-          city: "",
-          state: "",
-          pincode: "",
-          addressLine1: "",
-          address2: ""
-        };
-
-        // ADDED: Save ke baad form close
+        this.resetForm();
         this.showForm = false;
       },
-
       error: (err) => {
-
         console.log("Save Error => ", err);
-
+        this.handleLocalSave(payload);
       }
     });
   }
 
-  // ADDED: Open Form
-  openForm() {
+  private isValidStudent(payload: any): boolean {
+    const name = (payload?.studName || '').toString().trim();
+    const email = (payload?.email || '').toString().trim();
+    return name.length > 0 && email.length > 0;
+  }
 
+  private handleLocalSave(payload: any) {
+    if (this.isEditMode) {
+      this.studentList = this.studentList.map((student) =>
+        student.studentId === payload.studentId ? { ...student, ...payload } : student
+      );
+    } else {
+      const nextId = this.studentList.length > 0
+        ? Math.max(...this.studentList.map((student) => Number(student.studentId))) + 1
+        : 1;
+      this.studentList = [...this.studentList, { ...payload, studentId: nextId }];
+    }
+
+    this.apiReady = false;
+    this.onSearchInput();
+    this.resetForm();
+    this.showForm = false;
+    alert(this.isEditMode ? 'Student Updated Locally' : 'Student Saved Locally');
+  }
+
+  openForm() {
+    this.resetForm();
+    this.showForm = true;
+  }
+
+  editStudent(student: any) {
+    this.studentobj = { ...student };
+    this.isEditMode = true;
+    this.showForm = true;
+  }
+
+  closeForm() {
+    this.showForm = false;
+    this.isEditMode = false;
+    this.resetForm();
+  }
+
+  resetForm() {
     this.studentobj = {
       studentId: 0,
       studName: "",
@@ -120,43 +187,30 @@ export class Student implements OnInit {
       addressLine1: "",
       address2: ""
     };
-
-    this.showForm = true;
+    this.isEditMode = false;
   }
 
-  // ADDED: Close Form
-  closeForm() {
-    this.showForm = false;
-  }
   deleteStudent(id: number) {
+    console.log("Delete Id => ", id);
 
-  console.log("Delete Id => ", id); // Debugging
-
-  if (!confirm("Are you sure you want to delete this student?")) {
-    return;
-  }
-  
-
-  this.http.delete(
-    `https://localhost:7058/api/StudentMaster/${id}`
-  ).subscribe({
-
-    next: (res: any) => {
-
-      console.log("Delete Success => ", res);
-
-      alert("Student Deleted Successfully");
-
-      this.getAllStudent(); // Refresh table
-    },
-
-    error: (err) => {
-
-      console.log("Delete Error => ", err);
-
-      alert("Delete Failed");
+    if (!confirm("Are you sure you want to delete this student?")) {
+      return;
     }
-  });
-}
+
+    this.http.delete(
+      `https://localhost:7058/api/StudentMaster/${id}`
+    ).subscribe({
+      next: () => {
+        alert("Student Deleted Successfully");
+        this.getAllStudent();
+      },
+      error: (err) => {
+        console.log("Delete Error => ", err);
+        this.studentList = this.studentList.filter((student) => student.studentId !== id);
+        this.onSearchInput();
+        alert("Student Deleted Locally");
+      }
+    });
+  }
 
 }
