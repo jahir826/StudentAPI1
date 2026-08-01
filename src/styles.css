@@ -1,1 +1,19 @@
 /* You can add global styles to this file, and also import other style files */
+body {
+  background: #f4f8ff;
+}
+
+body.dark-mode {
+  background: #020617;
+  color: #e2e8f0;
+}
+
+body.dark-mode .student-card,
+body.dark-mode .analytics-card,
+body.dark-mode .panel-card,
+body.dark-mode .charts-card,
+body.dark-mode .login-card {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+

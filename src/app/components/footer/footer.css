@@ -1,0 +1,12 @@
+.footer-shell {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.footer-shell .nav-link {
+  color: #cbd5e1;
+}
+
+.footer-shell .nav-link:hover {
+  color: white;
+}

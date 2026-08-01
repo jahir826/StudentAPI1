@@ -1,0 +1,22 @@
+<section class="login-page">
+  <div class="login-card">
+    <div class="login-hero">
+      <p class="eyebrow">Secure Access</p>
+      <h2>Welcome back to MSFort</h2>
+      <p>Sign in to your internal workspace and continue managing operations securely.</p>
+    </div>
+    <form class="login-form" (ngSubmit)="onSubmit()" #loginForm="ngForm">
+      <label class="form-label">User name</label>
+      <input class="form-control" type="text" name="username" [(ngModel)]="username" placeholder="Enter your name" required />
+
+      <label class="form-label mt-3">Email address</label>
+      <input class="form-control" type="email" name="email" [(ngModel)]="email" placeholder="you@company.com" required />
+
+      <label class="form-label mt-3">Password</label>
+      <input class="form-control" type="password" name="password" [(ngModel)]="password" placeholder="Enter password" required />
+
+      <button class="btn btn-primary w-100 mt-4" type="submit" [disabled]="!loginForm.form.valid">Sign In</button>
+      <a class="small-link" routerLink="/">Back to home</a>
+    </form>
+  </div>
+</section>

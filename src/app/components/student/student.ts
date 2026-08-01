@@ -21,12 +21,15 @@ export class Student implements OnInit {
     state: "",
     pincode: "",
     addressLine1: "",
-    address2: ""
+    address2: "",
+    department: "Operations",
+    employeeType: "Full Time"
   }
 
   studentList: any[] = [];
   displayStudents: any[] = [];
   searchTerm: string = '';
+  searchField: string = 'name';
   showForm: boolean = false;
   isEditMode: boolean = false;
   searchSuggestionVisible: boolean = false;
@@ -42,7 +45,10 @@ export class Student implements OnInit {
       state: 'Delhi',
       pincode: '110001',
       addressLine1: 'Main Road',
-      address2: 'Near Park'
+      address2: 'Near Park',
+      department: 'Operations',
+      employeeType: 'Full Time',
+      status: 'Active'
     },
     {
       studentId: 2,
@@ -53,7 +59,10 @@ export class Student implements OnInit {
       state: 'Maharashtra',
       pincode: '400001',
       addressLine1: 'Lake View',
-      address2: 'Block A'
+      address2: 'Block A',
+      department: 'Sales',
+      employeeType: 'Manager',
+      status: 'Pending'
     }
   ];
 
@@ -63,18 +72,46 @@ export class Student implements OnInit {
     this.getAllStudent();
   }
 
+  get formCompletionPercent(): number {
+    const fields = ['studName', 'email', 'mobileNo', 'city', 'state', 'addressLine1'];
+    const filled = fields.filter((field) => (this.studentobj?.[field] || '').toString().trim().length > 0).length;
+    return Math.round((filled / fields.length) * 100);
+  }
+
+  get completionLabel(): string {
+    if (this.formCompletionPercent >= 80) return 'Ready to submit';
+    if (this.formCompletionPercent >= 50) return 'Good progress';
+    return 'Draft in progress';
+  }
+
+  getDepartment(student: any): string {
+    return student?.department || 'Operations';
+  }
+
+  getStatus(student: any): string {
+    return student?.status || 'Active';
+  }
+
   getAllStudent() {
     this.http.get("https://localhost:7058/api/StudentMaster")
       .subscribe({
         next: (result: any) => {
           this.apiReady = true;
-          this.studentList = Array.isArray(result) ? result : [];
+          this.studentList = (Array.isArray(result) ? result : []).map((student: any) => ({
+            ...student,
+            department: student?.department || 'Operations',
+            status: student?.status || 'Active'
+          }));
           this.onSearchInput();
         },
         error: (error) => {
           console.log("API Error => ", error);
           this.apiReady = false;
-          this.studentList = [...this.fallbackStudents];
+          this.studentList = this.fallbackStudents.map((student: any) => ({
+            ...student,
+            department: student?.department || 'Operations',
+            status: student?.status || 'Active'
+          }));
           this.onSearchInput();
         }
       });
@@ -90,6 +127,13 @@ export class Student implements OnInit {
 
     this.displayStudents = this.studentList.filter((student: any) => {
       const name = student?.studName?.toString().toLowerCase() || '';
+      const department = student?.department?.toString().toLowerCase() || '';
+      const city = student?.city?.toString().toLowerCase() || '';
+      const email = student?.email?.toString().toLowerCase() || '';
+
+      if (this.searchField === 'department') return department.includes(term);
+      if (this.searchField === 'city') return city.includes(term);
+      if (this.searchField === 'email') return email.includes(term);
       return name.includes(term);
     });
   }
@@ -114,21 +158,27 @@ export class Student implements OnInit {
       return;
     }
 
+    const optimisticRecord = this.prepareRecordForLocalDisplay(payload);
+    this.applyLocalSave(optimisticRecord);
+    this.resetForm();
+    this.showForm = false;
+
     const request = this.isEditMode
       ? this.http.put(`https://localhost:7058/api/StudentMaster/${payload.studentId}`, payload)
       : this.http.post("https://localhost:7058/api/StudentMaster", payload);
 
     request.subscribe({
-      next: () => {
+      next: (response: any) => {
+        const savedRecord = this.normalizeRecord(response && typeof response === 'object' ? response : payload, optimisticRecord.studentId);
+        this.replaceLocalRecord(savedRecord);
+        this.onSearchInput();
         const message = this.isEditMode ? "Student Updated Successfully" : "Student Saved Successfully";
         alert(message);
-        this.getAllStudent();
-        this.resetForm();
-        this.showForm = false;
       },
       error: (err) => {
         console.log("Save Error => ", err);
-        this.handleLocalSave(payload);
+        this.onSearchInput();
+        alert(this.isEditMode ? 'Student Updated Locally' : 'Student Saved Locally');
       }
     });
   }
@@ -139,23 +189,53 @@ export class Student implements OnInit {
     return name.length > 0 && email.length > 0;
   }
 
-  private handleLocalSave(payload: any) {
+  private prepareRecordForLocalDisplay(payload: any): any {
+    const nextId = this.studentList.length > 0
+      ? Math.max(...this.studentList.map((student) => Number(student.studentId))) + 1
+      : 1;
+
+    return {
+      ...payload,
+      studentId: this.isEditMode ? payload.studentId || nextId : nextId,
+      department: payload.department || 'Operations',
+      employeeType: payload.employeeType || 'Full Time',
+      status: payload.status || 'Active'
+    };
+  }
+
+  private applyLocalSave(record: any) {
     if (this.isEditMode) {
       this.studentList = this.studentList.map((student) =>
-        student.studentId === payload.studentId ? { ...student, ...payload } : student
+        student.studentId === record.studentId ? { ...student, ...record } : student
       );
     } else {
-      const nextId = this.studentList.length > 0
-        ? Math.max(...this.studentList.map((student) => Number(student.studentId))) + 1
-        : 1;
-      this.studentList = [...this.studentList, { ...payload, studentId: nextId }];
+      this.studentList = [...this.studentList, record];
     }
 
     this.apiReady = false;
     this.onSearchInput();
-    this.resetForm();
-    this.showForm = false;
-    alert(this.isEditMode ? 'Student Updated Locally' : 'Student Saved Locally');
+  }
+
+  private replaceLocalRecord(record: any) {
+    if (!record?.studentId) {
+      return;
+    }
+
+    this.studentList = this.studentList.map((student) =>
+      student.studentId === record.studentId ? { ...student, ...record } : student
+    );
+
+    this.onSearchInput();
+  }
+
+  private normalizeRecord(record: any, fallbackId: number): any {
+    return {
+      ...record,
+      studentId: record?.studentId ?? fallbackId,
+      department: record?.department || 'Operations',
+      employeeType: record?.employeeType || 'Full Time',
+      status: record?.status || 'Active'
+    };
   }
 
   openForm() {
@@ -164,7 +244,11 @@ export class Student implements OnInit {
   }
 
   editStudent(student: any) {
-    this.studentobj = { ...student };
+    this.studentobj = {
+      ...student,
+      department: student?.department || 'Operations',
+      employeeType: student?.employeeType || 'Full Time'
+    };
     this.isEditMode = true;
     this.showForm = true;
   }
@@ -185,7 +269,9 @@ export class Student implements OnInit {
       state: "",
       pincode: "",
       addressLine1: "",
-      address2: ""
+      address2: "",
+      department: "Operations",
+      employeeType: "Full Time"
     };
     this.isEditMode = false;
   }

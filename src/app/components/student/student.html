@@ -2,15 +2,32 @@
     <div class="student-card">
         <div class="student-header">
             <div>
-                <h3 class="mb-1">Student Records</h3>
+                <p class="section-label">Employee Management</p>
+                <h3 class="mb-1">Employee Directory</h3>
+                <p class="section-subtitle">A realistic internal workspace for handling employee records with confidence.</p>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-primary rounded-pill fs-6">
-                    Total Records: {{studentList.length}}
+                    Live Records: {{studentList.length}}
                 </span>
                 <button type="button" class="btn btn-success btn-sm" (click)="openForm()">
-                    Add New Record
+                    + Add Employee
                 </button>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <h6>Active Team</h6>
+                <p>{{ studentList.length }}</p>
+            </div>
+            <div class="stat-card">
+                <h6>Pending Review</h6>
+                <p>4</p>
+            </div>
+            <div class="stat-card">
+                <h6>Updated Today</h6>
+                <p>12</p>
             </div>
         </div>
 
@@ -22,8 +39,14 @@
                            class="form-control"
                            [(ngModel)]="searchTerm"
                            (input)="onSearchInput()"
-                           placeholder="Search by student name" />
+                           placeholder="Search records" />
                 </div>
+                <select class="form-select form-select-sm search-select" [(ngModel)]="searchField" (change)="onSearchInput()">
+                    <option value="name">Name</option>
+                    <option value="department">Department</option>
+                    <option value="city">City</option>
+                    <option value="email">Email</option>
+                </select>
                 <button type="button" class="btn btn-primary btn-sm" (click)="onSearchInput()">
                     Search
                 </button>
@@ -34,41 +57,46 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-dark">
                     <tr>
-                        <th>Id</th>
+                        <th>ID</th>
                         <th>Name</th>
+                        <th>Department</th>
                         <th>Mobile</th>
                         <th>Email</th>
                         <th>City</th>
-                        <th>State</th>
-                        <th>Pincode</th>
-                        <th>Address 1</th>
+                        <th>Status</th>
                         <th class="text-center">Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     <tr *ngIf="displayStudents.length == 0">
-                        <td colspan="9" class="text-center text-danger fw-bold py-4">
+                        <td colspan="8" class="text-center text-danger fw-bold py-4">
                             No Records Found
                         </td>
                     </tr>
 
                     <tr *ngFor="let student of displayStudents">
                         <td>{{student.studentId}}</td>
-                        <td>{{student.studName}}</td>
+                        <td>
+                            <div class="employee-name-cell">
+                                <strong>{{student.studName}}</strong>
+                                <span>{{student.employeeType || 'Full Time'}}</span>
+                            </div>
+                        </td>
+                        <td>{{ getDepartment(student) }}</td>
                         <td>{{student.mobileNo}}</td>
                         <td>{{student.email}}</td>
                         <td>{{student.city}}</td>
-                        <td>{{student.state}}</td>
-                        <td>{{student.pincode}}</td>
-                        <td>{{student.addressLine1}}</td>
-
+                        <td>
+                            <span class="status-pill" [ngClass]="getStatus(student) === 'Pending' ? 'pending' : 'active'">
+                                {{ getStatus(student) }}
+                            </span>
+                        </td>
                         <td class="text-center">
-                            <button class="btn btn-info btn-sm me-1" (click)="editStudent(student)">
+                            <button class="btn btn-outline-primary btn-sm me-1" (click)="editStudent(student)">
                                 Edit
                             </button>
-
-                            <button type="button" class="btn btn-danger btn-sm" (click)="deleteStudent(student.studentId)">
+                            <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteStudent(student.studentId)">
                                 Delete
                             </button>
                         </td>
@@ -84,62 +112,80 @@
 <div *ngIf="showForm" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center overlay-backdrop">
 
     <div class="card shadow student-modal">
-        <div class="card-header bg-warning d-flex justify-content-between align-items-center">
-
-             <h4 class="mb-0">{{ isEditMode ? 'Edit Student' : 'Add New Student' }}</h4>
-
-            <button type="button" class="btn btn-danger btn-sm text-end" (click)="closeForm()" >
-                X
+        <div class="card-header modern-header d-flex justify-content-between align-items-center">
+            <div>
+                <p class="section-label mb-1">Live Form</p>
+                <h4 class="mb-0">{{ isEditMode ? 'Edit Employee' : 'Create New Employee' }}</h4>
+            </div>
+            <button type="button" class="btn btn-close-custom" (click)="closeForm()">
+                ×
             </button>
-
         </div>
 
         <div class="card-body">
+            <div class="form-progress">
+                <div class="progress">
+                    <div class="progress-bar" [style.width.%]="formCompletionPercent"></div>
+                </div>
+                <div class="progress-meta">
+                    <span>{{ completionLabel }}</span>
+                    <span>{{ formCompletionPercent }}% complete</span>
+                </div>
+            </div>
 
             <form (ngSubmit)="saveStudent()">
-
-                <div class="mb-2">
-                    <label for="studName" class="form-label">Student Name</label>
-                    <input id="studName" type="text" class="form-control" [(ngModel)]="studentobj.studName" name="studName" placeholder="Enter student name" title="Student Name" required>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label for="studName" class="form-label">Employee Name</label>
+                        <input id="studName" type="text" class="form-control" [(ngModel)]="studentobj.studName" name="studName" placeholder="Enter employee name" title="Employee Name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email</label>
+                        <input id="email" type="email" class="form-control" [(ngModel)]="studentobj.email" name="email" placeholder="Enter email address" title="Email Address" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="mobileNo" class="form-label">Mobile No</label>
+                        <input id="mobileNo" type="text" class="form-control" [(ngModel)]="studentobj.mobileNo" name="mobileNo" placeholder="Enter mobile number" title="Mobile Number">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="department" class="form-label">Department</label>
+                        <input id="department" type="text" class="form-control" [(ngModel)]="studentobj.department" name="department" placeholder="Operations">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="employeeType" class="form-label">Employment Type</label>
+                        <input id="employeeType" type="text" class="form-control" [(ngModel)]="studentobj.employeeType" name="employeeType" placeholder="Full Time">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="city" class="form-label">City</label>
+                        <input id="city" type="text" class="form-control" [(ngModel)]="studentobj.city" name="city" placeholder="Enter city" title="City">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="state" class="form-label">State</label>
+                        <input id="state" type="text" class="form-control" [(ngModel)]="studentobj.state" name="state" placeholder="Enter state" title="State">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="pincode" class="form-label">Pincode</label>
+                        <input id="pincode" type="text" class="form-control" [(ngModel)]="studentobj.pincode" name="pincode" placeholder="Enter pincode" title="Pincode">
+                    </div>
+                    <div class="col-12">
+                        <label for="addressLine1" class="form-label">Address 1</label>
+                        <input id="addressLine1" type="text" class="form-control" [(ngModel)]="studentobj.addressLine1" name="addressLine1" placeholder="Enter address line 1" title="Address Line 1">
+                    </div>
+                    <div class="col-12">
+                        <label for="address2" class="form-label">Address 2</label>
+                        <input id="address2" type="text" class="form-control" [(ngModel)]="studentobj.address2" name="address2" placeholder="Enter address line 2" title="Address Line 2">
+                    </div>
                 </div>
 
-                <div class="mb-2">
-                    <label for="mobileNo" class="form-label">Mobile No</label>
-                    <input id="mobileNo" type="text" class="form-control" [(ngModel)]="studentobj.mobileNo" name="mobileNo" placeholder="Enter mobile number" title="Mobile Number">
+                <div class="summary-box mt-3">
+                    <h6>Live Summary</h6>
+                    <p><strong>{{ studentobj.studName || 'Employee name pending' }}</strong></p>
+                    <p>{{ studentobj.department || 'Operations' }} • {{ studentobj.employeeType || 'Full Time' }}</p>
+                    <p>{{ studentobj.email || 'Email will appear here' }}</p>
                 </div>
 
-                <div class="mb-2">
-                    <label for="email" class="form-label">Email</label>
-                    <input id="email" type="email" class="form-control" [(ngModel)]="studentobj.email" name="email" placeholder="Enter email address" title="Email Address" required>
-                </div>
-
-                <div class="mb-2">
-                    <label for="city" class="form-label">City</label>
-                    <input id="city" type="text" class="form-control" [(ngModel)]="studentobj.city" name="city" placeholder="Enter city" title="City">
-                </div>
-
-                <div class="mb-2">
-                    <label for="state" class="form-label">State</label>
-                    <input id="state" type="text" class="form-control" [(ngModel)]="studentobj.state" name="state" placeholder="Enter state" title="State">
-                </div>
-
-                <div class="mb-2">
-                    <label for="pincode" class="form-label">Pincode</label>
-                    <input id="pincode" type="text" class="form-control" [(ngModel)]="studentobj.pincode" name="pincode" placeholder="Enter pincode" title="Pincode">
-                </div>
-
-                <div class="mb-2">
-                    <label for="addressLine1" class="form-label">Address 1</label>
-                    <input id="addressLine1" type="text" class="form-control" [(ngModel)]="studentobj.addressLine1" name="addressLine1" placeholder="Enter address line 1" title="Address Line 1">
-                </div>
-
-                <div class="mb-3">
-                    <label for="address2" class="form-label">Address 2</label>
-                    <input id="address2" type="text" class="form-control" [(ngModel)]="studentobj.address2" name="address2" placeholder="Enter address line 2" title="Address Line 2">
-                </div>
-
-                <button type="submit" class="btn btn-success w-100">
-                    {{ isEditMode ? 'Update Student' : 'Save Student' }}
+                <button type="submit" class="btn btn-success w-100 mt-3">
+                    {{ isEditMode ? 'Update Employee' : 'Save Employee' }}
                 </button>
                 <div class="mt-2">
                     <button type="button" class="btn btn-secondary w-100" (click)="closeForm()">
@@ -147,9 +193,6 @@
                     </button>
                 </div>
             </form>
-
         </div>
-
     </div>
-
 </div>

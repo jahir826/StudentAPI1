@@ -1,5 +1,33 @@
+.navbar {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+  padding: 0.8rem 1rem;
+}
+
+.navbar-brand {
+  color: #ffffff !important;
+  font-size: 1.1rem;
+}
+
+.nav-link {
+  color: #e2e8f0 !important;
+  margin-right: 6px;
+}
+
+.nav-link.active {
+  color: white !important;
+  font-weight: 700;
+}
+
 .auth-actions {
   margin-left: 12px;
+}
+
+.user-chip {
+  color: #dbeafe;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .auth-link {
@@ -10,24 +38,23 @@
   transition: all 0.2s ease-in-out;
 }
 
-.register-link {
-  color: #f8f9fa;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.register-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
 .login-link {
-  background: linear-gradient(135deg, #0d6efd, #2563eb);
-  color: white;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+  background: white;
+  color: #1d4ed8;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
 }
 
 .login-link:hover {
-  color: white;
+  color: #1d4ed8;
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+}
+
+.theme-toggle {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.16);
+  color: white;
+  font-weight: 600;
 }
